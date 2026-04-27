@@ -8,6 +8,7 @@ import Toasts from './components/Toasts'
 import AppShell from './components/AppShell'
 import Meals from './pages/Meals'
 import FoodScan from './pages/FoodScan'
+import Hydration from './pages/Hydration'
 import Calories from './pages/Calories'
 import StagePrep from './pages/StagePrep'
 import AICoach from './pages/AICoach'
@@ -49,7 +50,7 @@ export default function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/food-scan" element={<FoodScan />} />
             <Route path="/meals" element={<Meals />} />
-            <Route path="/hydration" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/hydration" element={<Hydration />} />
             <Route path="/calories" element={<Calories />} />
             <Route path="/stage-prep" element={<StagePrep />} />
             <Route path="/ai-coach" element={<AICoach />} />

@@ -1,5 +1,6 @@
 import {
   BrainCircuit,
+  Droplets,
   Flame,
   Gauge,
   LayoutDashboard,
@@ -17,6 +18,7 @@ const items = [
   { id: 'dashboard', icon: LayoutDashboard, label: 'Dashboard', path: '/dashboard' },
   { id: 'food-scan', icon: ScanLine, label: 'Food Scanner', path: '/food-scan' },
   { id: 'meals', icon: Utensils, label: 'Meal Planner', path: '/meals' },
+  { id: 'hydration', icon: Droplets, label: 'Hydration', path: '/hydration' },
   { id: 'calories', icon: Gauge, label: 'Calories', path: '/calories' },
   { id: 'stage-prep', icon: Flame, label: 'Stage Prep', path: '/stage-prep' },
   { id: 'ai-coach', icon: BrainCircuit, label: 'AI Coach', path: '/ai-coach' },

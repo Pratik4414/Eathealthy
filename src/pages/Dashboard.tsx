@@ -124,7 +124,10 @@ export default function Dashboard() {
     hasStagePrepData,
     stagePrepGoal,
     caloriePercent,
+    hydrationGoalLiters,
     hydrationStreak,
+    hydrationGoalLabel,
+    hydrationMessage,
     protein,
     carbs,
     fats,
@@ -226,11 +229,15 @@ export default function Dashboard() {
                 <div className="flex items-center gap-2 rounded-2xl bg-[#1f2937] px-4 py-2 text-sm text-gray-300 border border-gray-700">
                   <span className="font-semibold">{hydrationStreak ?? 0} Day Streak</span>
                   <span className="text-xs text-gray-300">Goal: {stagePrepGoal}</span>
+                  <span className="text-xs text-gray-300">
+                    {hydrationGoalLabel}: {hydrationGoalLiters ?? 3}L
+                  </span>
                 </div>
               </>
             ) : (
               <div className="rounded-2xl border border-dashed border-primary/40 bg-primary/5 px-4 py-3 text-sm text-gray-300">
-                Fill Stage Prep to unlock personalized goals and tracking.
+                <p>Fill Stage Prep to unlock personalized goals and tracking.</p>
+                <p className="mt-1 text-xs text-gray-300">{hydrationMessage}</p>
               </div>
             )}
 

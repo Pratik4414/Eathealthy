@@ -3,6 +3,23 @@ import type { SavedMeal } from '../context/MealPlannerContext'
 import { useMealPlanner } from '../context/MealPlannerContext'
 import { useAuth } from '../context/AuthContext'
 import { isStagePrepDataValid } from '../lib/stagePrepValidation'
+import { hydrationStats } from '../data/dashboard'
+
+const DEFAULT_WATER_GOAL_LITERS = 3
+
+function calculateHydrationGoalLiters(weightKg: number, goal: 'Bulking' | 'Cutting' | 'Maintenance'): number {
+  if (!Number.isFinite(weightKg) || weightKg <= 0) return DEFAULT_WATER_GOAL_LITERS
+
+  const baseWaterMl = weightKg * 35
+  const adjustedWaterMl =
+    goal === 'Cutting'
+      ? baseWaterMl + 500
+      : goal === 'Bulking'
+        ? baseWaterMl + 300
+        : baseWaterMl
+
+  return Number((adjustedWaterMl / 1000).toFixed(1))
+}
 
 type UserDashboardData = {
   nutritionData: {
@@ -24,6 +41,8 @@ type UserDashboardData = {
   hydrationGoalLiters: number | null
   hydrationLiters: number | null
   hydrationStreak: number | null
+  hydrationGoalLabel: string
+  hydrationMessage: string
   protein: number
   carbs: number
   fats: number
@@ -57,6 +76,24 @@ export function useUserData(): UserDashboardData {
 
     const hasValidStagePrepData = isStagePrepDataValid(stagePrepData)
     const calorieGoal = hasValidStagePrepData ? Math.round(Number(stagePrepData?.calories ?? 0)) : 0
+    const phaseGoal = hasValidStagePrepData ? (stagePrepData?.goal ?? 'Cutting') : null
+
+    const stagePrepWeight = Number(stagePrepData?.weight ?? 0)
+    const hydrationGoalLiters = hasValidStagePrepData
+      ? calculateHydrationGoalLiters(stagePrepWeight, phaseGoal ?? 'Maintenance')
+      : DEFAULT_WATER_GOAL_LITERS
+
+    const hydrationLiters = Number(hydrationStats.day ?? 0)
+    const hydrationPercent =
+      hydrationGoalLiters > 0 ? Math.min((hydrationLiters / hydrationGoalLiters) * 100, 100) : null
+
+    const hydrationGoalLabel = hasValidStagePrepData
+      ? `Hydration Goal (${phaseGoal ?? 'Maintenance'})`
+      : 'Hydration Goal'
+
+    const hydrationMessage = hasValidStagePrepData
+      ? `${hydrationGoalLabel}: ${hydrationGoalLiters}L/day`
+      : 'Stay hydrated! Aim for at least 3L of water daily.'
 
     const hasData = hasTrackedMeals
 
@@ -102,15 +139,17 @@ export function useUserData(): UserDashboardData {
       },
       hasData,
       hasStagePrepData: hasValidStagePrepData,
-      stagePrepGoal: hasValidStagePrepData ? (stagePrepData?.goal ?? 'Cutting') : null,
+      stagePrepGoal: phaseGoal,
       calorieGoal,
       consumedCalories,
       remainingCalories,
       caloriePercent,
-      hydrationPercent: null,
-      hydrationGoalLiters: null,
-      hydrationLiters: null,
-      hydrationStreak: null,
+      hydrationPercent,
+      hydrationGoalLiters,
+      hydrationLiters,
+      hydrationStreak: hydrationStats.streak,
+      hydrationGoalLabel,
+      hydrationMessage,
       protein,
       carbs,
       fats,
