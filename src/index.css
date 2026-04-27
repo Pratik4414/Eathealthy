@@ -1,0 +1,252 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg-main: #f3f4f6;
+    --bg-card: #ffffff;
+    --bg-soft: #f3f4f6;
+    --text-primary: #0f172a;
+    --text-secondary: #4b5563;
+    --border: #d1d5db;
+    --accent: #2563eb;
+  }
+
+  .dark {
+    --bg-main: #0b1220;
+    --bg-card: #111827;
+    --bg-soft: #1f2937;
+    --text-primary: #f8fafc;
+    --text-secondary: #d1d5db;
+    --border: #334155;
+    --accent: #38bdf8;
+  }
+
+  * {
+    @apply antialiased;
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-main);
+    color: var(--text-primary);
+    min-height: 100vh;
+  }
+
+  html,
+  body,
+  #app {
+    background: var(--bg-main);
+    color: var(--text-primary);
+    min-height: 100%;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: var(--text-primary);
+  }
+
+  p,
+  span,
+  small,
+  label {
+    color: var(--text-secondary);
+  }
+}
+
+@layer components {
+  .bg-base {
+    background-color: var(--bg-main);
+  }
+
+  .glass-card {
+    @apply rounded-3xl bg-white border border-gray-300 shadow-sm;
+  }
+
+  .floating-label {
+    @apply absolute left-4 top-3 text-sm text-gray-600 transition-all duration-200 pointer-events-none;
+  }
+
+  .input-field {
+    @apply w-full rounded-2xl border border-gray-300 bg-white px-4 pb-2 pt-6 text-sm text-gray-900 shadow-sm outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-200;
+  }
+
+  .input-field[type='password']::-ms-reveal,
+  .input-field[type='password']::-ms-clear {
+    display: none;
+  }
+
+  .input-peer:focus ~ .floating-label,
+  .input-peer:not(:placeholder-shown) ~ .floating-label {
+    @apply top-1 text-xs text-blue-600;
+  }
+
+  .button-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-blue-700;
+  }
+
+  .button-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl border border-gray-300 bg-white px-5 py-3 text-sm font-semibold text-gray-900 shadow-sm transition hover:-translate-y-0.5;
+  }
+
+  .label-pill {
+    @apply rounded-full bg-gray-100 px-3 py-1 text-xs font-semibold text-gray-600 border border-gray-300;
+  }
+
+  .login-premium {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .login-ambient-gradient {
+    background: linear-gradient(160deg, var(--bg-soft), var(--bg-card));
+    background-size: 130% 130%;
+    animation: ambientShift 14s ease-in-out infinite alternate;
+  }
+
+  .login-glass-card {
+    @apply border border-gray-300 bg-white shadow-sm;
+    position: relative;
+    isolation: isolate;
+  }
+
+  .login-glass-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 32px;
+    padding: 1px;
+    background: linear-gradient(135deg, var(--border), var(--accent), var(--border));
+    mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+    -webkit-mask: linear-gradient(white 0 0) content-box, linear-gradient(white 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .login-action-button {
+    transition: all 0.3s ease;
+  }
+}
+
+@layer base {
+  .bg-\[\#0b1220\] {
+    background-color: #f3f4f6 !important;
+  }
+
+  .bg-\[\#111827\] {
+    background-color: #ffffff !important;
+  }
+
+  .bg-\[\#1f2937\] {
+    background-color: #f3f4f6 !important;
+  }
+
+  .bg-\[\#111827\]\/5,
+  .bg-\[\#111827\]\/10 {
+    background-color: #f3f4f6 !important;
+  }
+
+  .text-white {
+    color: #111827 !important;
+  }
+
+  .text-gray-300 {
+    color: #4b5563 !important;
+  }
+
+  .border-gray-700 {
+    border-color: #d1d5db !important;
+  }
+
+  .dark .bg-\[\#0b1220\] {
+    background-color: #0b1220 !important;
+  }
+
+  .dark .bg-\[\#111827\] {
+    background-color: #111827 !important;
+  }
+
+  .dark .bg-\[\#1f2937\] {
+    background-color: #1f2937 !important;
+  }
+
+  .dark .bg-\[\#111827\]\/5,
+  .dark .bg-\[\#111827\]\/10 {
+    background-color: rgba(17, 24, 39, 0.1) !important;
+  }
+
+  .dark .bg-white {
+    background-color: #111827 !important;
+  }
+
+  .dark .bg-white\/80 {
+    background-color: rgba(17, 24, 39, 0.82) !important;
+  }
+
+  .dark .bg-gray-100 {
+    background-color: #1f2937 !important;
+  }
+
+  .dark .text-white {
+    color: #f8fafc !important;
+  }
+
+  .dark .text-gray-300 {
+    color: #d1d5db !important;
+  }
+
+  .dark .text-gray-900,
+  .dark .text-slate-500,
+  .dark .text-slate-400 {
+    color: #d1d5db !important;
+  }
+
+  .dark .border-gray-700,
+  .dark .border-gray-300 {
+    border-color: #334155 !important;
+  }
+
+  .dark .glass-card {
+    background-color: #111827 !important;
+    border-color: #334155 !important;
+  }
+
+  .dark .button-ghost {
+    background-color: #1f2937 !important;
+    border-color: #334155 !important;
+    color: #f8fafc !important;
+  }
+
+  .dark .label-pill {
+    background-color: #1f2937 !important;
+    border-color: #334155 !important;
+    color: #d1d5db !important;
+  }
+}
+
+@layer utilities {
+  .font-body {
+    font-family: 'Inter', sans-serif;
+  }
+
+  .font-heading {
+    font-family: 'Poppins', 'Inter', sans-serif;
+  }
+}
+
+@keyframes ambientShift {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 100% 100%;
+  }
+}
