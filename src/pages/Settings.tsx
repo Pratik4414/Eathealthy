@@ -1,9 +1,10 @@
 import { Bell, Goal, Palette, SlidersHorizontal, UserCircle2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { isStagePrepDataValid } from '../lib/stagePrepValidation'
 
 export default function Settings() {
-  const { user } = useAuth()
+  const { user, stagePrepData } = useAuth()
   const [isDarkMode, setIsDarkMode] = useState(false)
 
   useEffect(() => {
@@ -37,16 +38,28 @@ export default function Settings() {
         </div>
       </article>
 
-      <article className="glass-card space-y-4 p-6">
-        <div className="flex items-center gap-2 text-emerald-500">
-          <Goal size={18} />
-          <h2 className="text-lg font-bold text-white">Goals</h2>
-        </div>
-        <div className="space-y-3 text-sm text-gray-300">
-          <p className="rounded-2xl bg-[#111827] p-4">Primary Goal: Stage-ready conditioning in 12 weeks</p>
-          <p className="rounded-2xl bg-[#111827] p-4">Daily Calorie Target: 2800 kcal</p>
-        </div>
-      </article>
+      {isStagePrepDataValid(stagePrepData) ? (
+        <article className="glass-card space-y-4 p-6">
+          <div className="flex items-center gap-2 text-emerald-500">
+            <Goal size={18} />
+            <h2 className="text-lg font-bold text-white">Goals</h2>
+          </div>
+          <div className="space-y-3 text-sm text-gray-300">
+            <p className="rounded-2xl bg-[#111827] p-4">Primary Goal: Stage-ready conditioning in 12 weeks</p>
+            <p className="rounded-2xl bg-[#111827] p-4">Daily Calorie Target: 2800 kcal</p>
+          </div>
+        </article>
+      ) : (
+        <article className="glass-card space-y-4 p-6">
+          <div className="flex items-center gap-2 text-gray-400">
+            <Goal size={18} />
+            <h2 className="text-lg font-bold text-gray-400">Goals</h2>
+          </div>
+          <div className="space-y-3 text-sm text-gray-400">
+            <p className="rounded-2xl bg-[#111827] p-4 italic">Complete Stage Prep to set personalized goals</p>
+          </div>
+        </article>
+      )}
 
       <article className="glass-card space-y-4 p-6">
         <div className="flex items-center gap-2 text-orange-500">

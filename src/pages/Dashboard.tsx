@@ -20,6 +20,124 @@ type MacroCardProps = {
   hasData: boolean
 }
 
+type MealWindow = 'morning' | 'afternoon' | 'evening' | 'night'
+
+type MealInsightTone = 'good' | 'average' | 'poor'
+
+type MealIntelligence = {
+  score: number
+  tone: MealInsightTone
+  summary: string
+  suggestion: string
+}
+
+type MacroTargets = {
+  calories: number
+  protein: number
+  carbs: number
+  fats: number
+}
+
+const mealWindowLabels: Record<MealWindow, string> = {
+  morning: 'morning',
+  afternoon: 'lunch',
+  evening: 'evening',
+  night: 'night',
+}
+
+const genericMealTargets: Record<MealWindow, MacroTargets> = {
+  morning: { calories: 550, protein: 22, carbs: 65, fats: 15 },
+  afternoon: { calories: 650, protein: 26, carbs: 55, fats: 18 },
+  evening: { calories: 350, protein: 18, carbs: 25, fats: 12 },
+  night: { calories: 400, protein: 28, carbs: 20, fats: 14 },
+}
+
+const stagePrepMealShares: Record<MealWindow, MacroTargets> = {
+  morning: { calories: 0.25, protein: 0.22, carbs: 0.36, fats: 0.18 },
+  afternoon: { calories: 0.3, protein: 0.3, carbs: 0.3, fats: 0.25 },
+  evening: { calories: 0.18, protein: 0.24, carbs: 0.16, fats: 0.18 },
+  night: { calories: 0.22, protein: 0.26, carbs: 0.12, fats: 0.2 },
+}
+
+const toneClasses: Record<MealInsightTone, string> = {
+  good: 'text-emerald-300',
+  average: 'text-amber-300',
+  poor: 'text-rose-300',
+}
+
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value))
+}
+
+function getMealWindowFromHour(hour: number): MealWindow {
+  if (hour >= 6 && hour < 11) return 'morning'
+  if (hour >= 11 && hour < 16) return 'afternoon'
+  if (hour >= 16 && hour < 20) return 'evening'
+  return 'night'
+}
+
+function getMealIntelligence(meal: { timestamp: string; calories: number; protein: number; carbs: number; fats: number; quantity?: number }, stagePrepData: { calories: number; protein: number; carbs: number; fats: number } | null): MealIntelligence {
+  const hour = new Date(meal.timestamp).getHours()
+  const window = getMealWindowFromHour(hour)
+  const multiplier = meal.quantity && meal.quantity > 0 ? meal.quantity : 1
+  const actual = {
+    calories: meal.calories * multiplier,
+    protein: meal.protein * multiplier,
+    carbs: meal.carbs * multiplier,
+    fats: meal.fats * multiplier,
+  }
+
+  const targets = stagePrepData
+    ? {
+        calories: stagePrepData.calories * stagePrepMealShares[window].calories,
+        protein: stagePrepData.protein * stagePrepMealShares[window].protein,
+        carbs: stagePrepData.carbs * stagePrepMealShares[window].carbs,
+        fats: stagePrepData.fats * stagePrepMealShares[window].fats,
+      }
+    : genericMealTargets[window]
+
+  const calorieScore = targets.calories > 0 ? 100 - Math.min(100, (Math.abs(actual.calories - targets.calories) / targets.calories) * 100) : 0
+  const proteinScore = targets.protein > 0 ? 100 - Math.min(100, (Math.abs(actual.protein - targets.protein) / targets.protein) * 100) : 0
+  const carbsScore = targets.carbs > 0 ? 100 - Math.min(100, (Math.abs(actual.carbs - targets.carbs) / targets.carbs) * 100) : 0
+  const fatsScore = targets.fats > 0 ? 100 - Math.min(100, (Math.abs(actual.fats - targets.fats) / targets.fats) * 100) : 0
+
+  const macroAlignmentScore = (carbsScore * 0.4) + (proteinScore * 0.35) + (fatsScore * 0.25)
+  const mealScore = clamp(Math.round((macroAlignmentScore * 0.55) + (proteinScore * 0.25) + (calorieScore * 0.2)), 0, 100)
+
+  const tone: MealInsightTone = mealScore >= 75 ? 'good' : mealScore >= 55 ? 'average' : 'poor'
+
+  const proteinGap = targets.protein - actual.protein
+  const carbGap = actual.carbs - targets.carbs
+  const calorieGap = actual.calories - targets.calories
+
+  let suggestion = 'Keep this balance steady.'
+  if (window === 'night' && actual.carbs > targets.carbs) {
+    suggestion = 'Reduce carbs for better night-time recovery balance.'
+  } else if (proteinGap > 4) {
+    suggestion = 'Add protein (paneer/eggs/whey) to improve this meal.'
+  } else if (window === 'morning' && carbGap < -8) {
+    suggestion = 'Increase carbs a little for stronger morning energy.'
+  } else if ((window === 'evening' || window === 'night') && calorieGap > 80) {
+    suggestion = 'Trim calories slightly to keep this later meal lighter.'
+  } else if (window === 'afternoon' && mealScore < 70) {
+    suggestion = 'Aim for a more balanced protein-carb split at lunch.'
+  }
+
+  const summary =
+    tone === 'good'
+      ? `Meal Score: ${mealScore}% ✅ Good for this ${mealWindowLabels[window]}`
+      : tone === 'average'
+        ? `Meal Score: ${mealScore}% ⚠️ Could be improved for this ${mealWindowLabels[window]}`
+        : `Meal Score: ${mealScore}% ❌ Not ideal for this ${mealWindowLabels[window]}`
+
+  return {
+    score: mealScore,
+    tone,
+    summary,
+    suggestion,
+  }
+}
+
 const getGreeting = () => {
   const hour = new Date().getHours()
 
@@ -116,7 +234,7 @@ function MacroDonut({ label, value, target, color, hasData }: MacroCardProps) {
 }
 
 export default function Dashboard() {
-  const { userName } = useAuth()
+  const { userName, stagePrepData } = useAuth()
   const { clearTodayMeals } = useMealPlanner()
   const {
     nutritionData,
@@ -341,16 +459,24 @@ export default function Dashboard() {
         </div>
         {todaysMeals.length > 0 ? (
           <ul className="space-y-2">
-            {todaysMeals.map((meal) => (
-              <li key={meal.id} className="rounded-xl bg-[#111827] px-4 py-3 text-sm text-gray-300">
-                <p className="font-semibold text-white">
-                  {new Date(meal.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} - {meal.name}
-                </p>
-                <p className="text-xs text-gray-300">
-                  {meal.calories} kcal, {meal.protein}g protein, {meal.carbs}g carbs, {meal.fats}g fats
-                </p>
-              </li>
-            ))}
+            {todaysMeals.map((meal) => {
+              const intelligence = getMealIntelligence(meal, stagePrepData)
+
+              return (
+                <li key={meal.id} className="rounded-xl bg-[#111827] px-4 py-3 text-sm text-gray-300">
+                  <p className="font-semibold text-white">
+                    {new Date(meal.timestamp).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })} - {meal.name}
+                  </p>
+                  <p className="text-xs text-gray-300">
+                    {meal.calories} kcal, {meal.protein}g protein, {meal.carbs}g carbs, {meal.fats}g fats
+                  </p>
+                  <p className={`mt-1 text-[11px] font-medium ${toneClasses[intelligence.tone]}`}>
+                    {intelligence.summary}
+                  </p>
+                  <p className="text-[11px] text-gray-300">{intelligence.suggestion}</p>
+                </li>
+              )
+            })}
           </ul>
         ) : (
           <p className="text-sm text-gray-300">No meals scanned today. Start with Food Scan to build meal history.</p>

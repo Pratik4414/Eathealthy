@@ -292,7 +292,7 @@ console.log("Backend Response:", data);
       tensor.dispose();
       tensorImg.dispose();
 
-      // 🍽️ Nutrition (ONLY 7 classes)
+      // 🍽️ Nutrition 
       const nutritionMap: Record<string, NutritionPayload> = {
         rice: { calories: 130, protein: 2.5, carbs: 28, fats: 0.3, fiber: 1, estimatedWeight: 150 },
         dal: { calories: 180, protein: 9, carbs: 25, fats: 2, fiber: 6, estimatedWeight: 150 },

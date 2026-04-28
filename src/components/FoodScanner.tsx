@@ -102,7 +102,7 @@ const FoodScanner: React.FC = () => {
       tensor.dispose();
       tensorImg.dispose();
 
-      // 🍽️ ONLY 7 FOODS
+     
       const nutritionData: any = {
         banana: { calories: 89, protein: 1.1, carbs: 23, fat: 0.3 },
         "chicken breast": { calories: 165, protein: 31, carbs: 0, fat: 3.6 },
@@ -111,6 +111,10 @@ const FoodScanner: React.FC = () => {
         paneer: { calories: 265, protein: 18, carbs: 1.2, fat: 20 },
         rice: { calories: 130, protein: 2.5, carbs: 28, fat: 0.3 },
         roti: { calories: 120, protein: 3, carbs: 20, fat: 1 },
+        "raw oats": { calories: 389, protein: 16.9, carbs: 66.3, fats: 6.9, fiber: 10.6, estimatedWeight: 100 },
+        "sweet potato": { calories: 86, protein: 1.6, carbs: 20.1, fats: 0.1, fiber: 3, estimatedWeight: 100 },
+        "boiled soya chunks": { calories: 141, protein: 16.6, carbs: 9.9, fats: 6.7, fiber: 5.3, estimatedWeight: 100 },
+
       };
 
       const selectedNutrition = nutritionData[normalizeFoodKey(detectedFood)];
