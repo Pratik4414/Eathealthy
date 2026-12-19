@@ -1,15 +1,12 @@
 import { createClient } from '@supabase/supabase-js'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
-const fallbackProjectRef = 'wgcfpxciqavuqytswvbk'
-const defaultSupabaseUrl = `https://${fallbackProjectRef}.supabase.co`
-
 const envUrl = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const envKey =
 	(import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ??
 	(import.meta.env.VITE_SUPABASE_KEY as string | undefined)
 
-const supabaseUrl = (envUrl ?? defaultSupabaseUrl).trim()
+const supabaseUrl = (envUrl ?? '').trim()
 const supabaseKey = (envKey ?? '').trim()
 
 function isValidHttpUrl(value: string): boolean {

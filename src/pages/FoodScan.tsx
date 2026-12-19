@@ -233,17 +233,22 @@ export default function FoodScan() {
 
     setIsScanning(true);
 
+    let tensorImg: tf.Tensor3D | null = null;
+    let cropped: tf.Tensor | null = null;
+    let tensor: tf.Tensor | null = null;
+    let predictionTensor: tf.Tensor | null = null;
+
     try {
       // ✅ Clean image load
       const img = new Image();
       img.src = selectedImage;
 
-      await new Promise((resolve) => {
+      await new Promise((resolve, reject) => {
         img.onload = resolve;
+        img.onerror = () => reject(new Error("Failed to load image for scanning"));
       });
-  
 
-      const tensorImg = tf.browser.fromPixels(img);
+      tensorImg = tf.browser.fromPixels(img);
 
       const [h, w] = tensorImg.shape;
 
@@ -251,48 +256,22 @@ export default function FoodScan() {
       const top = Math.floor((h - size) / 2);
       const left = Math.floor((w - size) / 2);
 
-      const cropped = tensorImg.slice([top, left, 0], [size, size, 3]);
+      cropped = tensorImg.slice([top, left, 0], [size, size, 3]);
 
-      const tensor = cropped
+      tensor = cropped
         .resizeBilinear([224, 224])
         .expandDims(0)
         .toFloat()
         .div(255);
 
-      const predictionTensor = model.predict(tensor) as tf.Tensor;
+      predictionTensor = model.predict(tensor) as tf.Tensor;
       const predictions = await predictionTensor.data();
-
-      console.log(
-        labels.map((l, i) => ({
-          label: l,
-          prob: predictions[i].toFixed(3),
-        }))
-      );
 
       const maxIndex = predictions.indexOf(Math.max(...predictions));
       const detectedFood = labels[maxIndex];
       const confidence = predictions[maxIndex];
 
-      // 🔥 Backend call (correct place)
-const response = await fetch("https://eathealthy-backend.onrender.com/get-nutrition", {
-  method: "POST",
-  headers: {
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({
-    foodName: detectedFood
-  })
-});
-
-const data = await response.json();
-console.log("Backend Response:", data);
-
-      // 🧹 cleanup
-      predictionTensor.dispose();
-      tensor.dispose();
-      tensorImg.dispose();
-
-      // 🍽️ Nutrition 
+      // 🍽️ Local fallback nutrition map
       const nutritionMap: Record<string, NutritionPayload> = {
         rice: { calories: 130, protein: 2.5, carbs: 28, fats: 0.3, fiber: 1, estimatedWeight: 150 },
         dal: { calories: 180, protein: 9, carbs: 25, fats: 2, fiber: 6, estimatedWeight: 150 },
@@ -306,14 +285,69 @@ console.log("Backend Response:", data);
         "boiled soya chunks": { calories: 141, protein: 16.6, carbs: 9.9, fats: 6.7, fiber: 5.3, estimatedWeight: 100 },
       };
 
-      const selectedNutrition = nutritionMap[detectedFood];
-      if (!selectedNutrition) return;
+      const fallbackNutrition = nutritionMap[detectedFood];
+      let selectedNutrition: NutritionPayload | null = fallbackNutrition ?? null;
+      let nutritionSource = "Local nutrition fallback";
+
+      // 🔥 Try backend nutrition API with timeout; gracefully fall back if unavailable
+      const backendBaseUrl = (
+        (import.meta.env.VITE_BACKEND_URL as string | undefined) ||
+        "https://eathealthy-backend.onrender.com"
+      ).replace(/\/$/, "");
+
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 6000);
+      try {
+        const response = await fetch(`${backendBaseUrl}/get-nutrition`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            foodName: detectedFood,
+          }),
+          signal: controller.signal,
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (
+            typeof data?.calories === "number" &&
+            Number.isFinite(data.calories) &&
+            typeof data?.protein === "number" &&
+            Number.isFinite(data.protein) &&
+            typeof data?.carbs === "number" &&
+            Number.isFinite(data.carbs) &&
+            typeof data?.fats === "number" &&
+            Number.isFinite(data.fats)
+          ) {
+            selectedNutrition = {
+              calories: Math.round(data.calories),
+              protein: Number(data.protein.toFixed(1)),
+              carbs: Number(data.carbs.toFixed(1)),
+              fats: Number(data.fats.toFixed(1)),
+              fiber: fallbackNutrition?.fiber ?? 0,
+              estimatedWeight: fallbackNutrition?.estimatedWeight ?? 100,
+            };
+            nutritionSource = data.source || "Backend nutrition API";
+          }
+        }
+      } catch (_apiErr) {
+        // Use local fallback when backend is offline or times out
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+
+      if (!selectedNutrition) {
+        pushToast("Could not find nutrition details for detected food.", "error");
+        return;
+      }
 
       setScanResult({
         foodName: detectedFood.toUpperCase(),
         confidence: Math.round(confidence * 100),
         nutrition: selectedNutrition,
-        insights: ["AI detected using ML model", "Nutrition calculated successfully"],
+        insights: ["Detected using client-side TensorFlow.js model", `Nutrition source: ${nutritionSource}`],
       });
 
       addMeal({
@@ -344,7 +378,12 @@ console.log("Backend Response:", data);
 
     } catch (err) {
       console.error(err);
+      pushToast("Food scan failed. Please try another image.", "error");
     } finally {
+      predictionTensor?.dispose();
+      tensor?.dispose();
+      cropped?.dispose();
+      tensorImg?.dispose();
       setIsScanning(false);
     }
   };
